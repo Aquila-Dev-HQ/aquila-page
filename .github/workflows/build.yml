@@ -37,9 +37,6 @@ jobs:
           repository: Aquila-Dev-HQ/aquila-cms
           ref: main
           path: aquila-cms
-          # The secret exists only while the repositories are private. Without it, and always in a pull request from a
-          # fork, which gets no secrets, this is the workflow's own token, which can only read.
-          token: ${{ secrets.STAGING_READ_TOKEN || github.token }}
           persist-credentials: false
 
       - name: Set up Java

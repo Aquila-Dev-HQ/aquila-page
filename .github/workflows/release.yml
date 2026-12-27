@@ -65,8 +65,6 @@ jobs:
           repository: Aquila-Dev-HQ/aquila-cms
           ref: ${{ steps.platform.outputs.ref }}
           path: aquila-cms
-          # The secret exists only while the repositories are private. Without it, this is the workflow's own token.
-          token: ${{ secrets.STAGING_READ_TOKEN || github.token }}
           persist-credentials: false
 
       # No cache: what is released is built from fresh downloads.
