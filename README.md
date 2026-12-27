@@ -12,8 +12,8 @@ The other repositories:
 
 Licence: Apache License 2.0 (see [`LICENSE`](LICENSE)).
 
-**Aquila is not published yet.** No release exists, so for now you build the packages from source: first `aquila-cms`, then
-this repository, each with `mvn -q clean install` in its own folder.
+**Release 0.1.0 is on Maven Central**, built for the platform's release 0.1.0. A site adds one dependency (section 1). To
+work on the module itself, see section 14.
 
 A content manager creates a page in the admin, picks a template, fills the
 template's slots with blocks (a banner, some text) and publishes it. Visitors see it at `/{slug}`, drawn on the server
@@ -31,13 +31,11 @@ blocks; the templates themselves are made in the admin. The demo site (the `aqui
 
 ## 1. Install it
 
-**Not published yet:** Maven finds this package only after you have built it from source, as described above.
-
 ```xml
 <dependency>
   <groupId>dev.aquila-cms</groupId>
   <artifactId>aquila-page</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
 </dependency>
 ```
 

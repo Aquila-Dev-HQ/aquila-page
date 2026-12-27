@@ -5,18 +5,18 @@
 
   <!-- The Aquila platform's parent, for the versions it pins (Spring Boot, Node, the front-end plugin), as a Spring
        Boot app inherits spring-boot-starter-parent. It lives in another repository (aquila-cms), so Maven takes it
-       from the local repository (~/.m2), where "mvn install" there puts it; the empty relativePath says "don't look
-       in the folder above". -->
+       from Maven Central, or from the local repository (~/.m2) when it is a version you built yourself with
+       "mvn install" there; the empty relativePath says "don't look in the folder above". -->
   <parent>
     <groupId>dev.aquila-cms</groupId>
     <artifactId>aquila-cms-parent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.1.0</version>
     <relativePath/>
   </parent>
 
   <artifactId>aquila-page</artifactId>
   <!-- This module's own version; it need not match the platform's. -->
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.1.0</version>
   <packaging>jar</packaging>
   <name>Aquila pages</name>
   <description>Pages for a site built on Aquila CMS: their addresses, templates made of blocks and slots, and the admin screens for them.</description>
@@ -42,7 +42,7 @@
 
   <properties>
     <!-- The Aquila platform version this module is built and tested against. -->
-    <aquila.version>0.1.0-SNAPSHOT</aquila.version>
+    <aquila.version>0.1.0</aquila.version>
   </properties>
 
   <dependencies>
