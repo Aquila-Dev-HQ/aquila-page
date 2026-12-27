@@ -1,0 +1,8 @@
+# Text files are stored with LF line endings and checked out as your system prefers.
+* text=auto
+
+# Shell scripts stop working with CRLF, and Windows batch files expect it.
+*.sh  eol=lf
+mvnw  eol=lf
+*.bat eol=crlf
+*.cmd eol=crlf

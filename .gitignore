@@ -1,0 +1,8 @@
+target/
+node_modules/
+data/
+.idea/
+*.iml
+auto-imports.d.ts
+components.d.ts
+dist/

@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "strict": true,
+    "jsx": "preserve",
+    "isolatedModules": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "types": ["vite/client"]
+  },
+  // plugin-api.d.ts is a copy of the admin app's file of that name; see the note at its top.
+  "include": ["plugin-api.d.ts", "src/**/*.ts", "src/**/*.vue", "vite.config.ts"]
+}

@@ -1,0 +1,6 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<p th:text="${#strings.repeat('x', 150000)} + ' à la fin'">Far more than the server buffers</p>
+</body>
+</html>

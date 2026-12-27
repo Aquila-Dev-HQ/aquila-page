@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<main><aquila:slot name=" content "/></main>
+<aside><aquila:slot name="Content"/><aquila:slot/><aquila:slot name="content" th:if="${false}"/></aside>
+<footer th:text="${latest == null and block == null} ? 'nothing leaked' : 'leaked'">Footer</footer>
+</body>
+</html>

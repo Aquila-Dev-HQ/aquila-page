@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<p th:text="${#strings.repeat('x', 100000)}">Far more than the server buffers before it starts sending</p>
+<p th:text="${page.noSuchProperty}">Fails when drawn</p>
+</body>
+</html>

@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head><title th:text="${page.title}">Content</title></head>
+<body>
+<h1 th:text="${page.title}">Content</h1>
+<p>drawn by content.html</p>
+<p>address: <span th:text="${pageUrls.of(page)}">/content</span></p>
+</body>
+</html>

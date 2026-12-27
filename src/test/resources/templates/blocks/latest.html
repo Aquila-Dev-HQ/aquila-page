@@ -1,0 +1,2 @@
+<p>The latest <span th:text="${block.count}">3</span></p>
+<ul><li th:each="item : ${latest}" th:text="${item.title + ' (' + item.template.name + ')'}">Page (Template)</li></ul>

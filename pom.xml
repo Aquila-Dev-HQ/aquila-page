@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <!-- The Aquila platform's parent, for the versions it pins (Spring Boot, Node, the front-end plugin), as a Spring
+       Boot app inherits spring-boot-starter-parent. It lives in another repository (aquila-cms), so Maven takes it
+       from the local repository (~/.m2), where "mvn install" there puts it; the empty relativePath says "don't look
+       in the folder above". -->
+  <parent>
+    <groupId>dev.aquila-cms</groupId>
+    <artifactId>aquila-cms-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath/>
+  </parent>
+
+  <artifactId>aquila-page</artifactId>
+  <!-- This module's own version; it need not match the platform's. -->
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>jar</packaging>
+  <name>Aquila pages</name>
+  <description>Pages for a site built on Aquila CMS: their addresses, templates made of blocks and slots, and the admin screens for them.</description>
+  <url>https://github.com/Aquila-Dev-HQ/aquila-page</url>
+  <licenses>
+    <license>
+      <name>Apache-2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <name>Aquila CMS authors</name>
+      <email>dev-aquila@proton.me</email>
+    </developer>
+  </developers>
+  <scm>
+    <connection>scm:git:https://github.com/Aquila-Dev-HQ/aquila-page.git</connection>
+    <developerConnection>scm:git:https://github.com/Aquila-Dev-HQ/aquila-page.git</developerConnection>
+    <url>https://github.com/Aquila-Dev-HQ/aquila-page</url>
+  </scm>
+
+  <properties>
+    <!-- The Aquila platform version this module is built and tested against. -->
+    <aquila.version>0.1.0-SNAPSHOT</aquila.version>
+  </properties>
+
+  <dependencies>
+    <!-- The CMS this module adds pages to; it brings aquila-core, Spring MVC, JPA and validation with it -->
+    <dependency>
+      <groupId>dev.aquila-cms</groupId>
+      <artifactId>aquila-cms</artifactId>
+      <version>${aquila.version}</version>
+    </dependency>
+    <!-- Server-side HTML templates for the pages themselves: Thymeleaf fills an HTML file with the page's data -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-thymeleaf</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- TEST ONLY: lets a test site run its own Flyway (Boot's auto-config), for the tables a site adds itself. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-flyway</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <!-- For PagePostgresIT only. The CMS's own PostgreSQL driver is "optional", so it doesn't reach us. -->
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-postgresql</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- The licence travels inside the jar. -->
+      <resource>
+        <directory>${project.basedir}</directory>
+        <includes>
+          <include>LICENSE</include>
+        </includes>
+        <targetPath>META-INF</targetPath>
+      </resource>
+    </resources>
+    <plugins>
+      <!-- Builds and tests the module's admin screens (admin/), as the platform's aquila-cms builds the admin app. -->
+      <!-- The "m2e ignore" lines tell an IDE's Maven support (VS Code's Java extension, Eclipse) not to run these npm
+           steps itself. Without them the IDE runs "npm ci" whenever it refreshes the project, and that deletes
+           node_modules under a build running in a terminal. -->
+      <plugin>
+        <groupId>com.github.eirslett</groupId>
+        <artifactId>frontend-maven-plugin</artifactId>
+        <version>${frontend-maven-plugin.version}</version>
+        <configuration>
+          <!-- The front end of this module's admin screens has its own folder and package.json. -->
+          <workingDirectory>admin</workingDirectory>
+          <!-- Node and npm are downloaded into target/, so they are not shared and not committed. -->
+          <nodeVersion>${node.version}</nodeVersion>
+          <installDirectory>target</installDirectory>
+        </configuration>
+        <executions>
+          <execution>
+            <id>install-node-and-npm</id>
+            <?m2e ignore?>
+            <goals><goal>install-node-and-npm</goal></goals>
+            <phase>generate-resources</phase>
+          </execution>
+          <execution>
+            <id>npm-ci</id>
+            <?m2e ignore?>
+            <goals><goal>npm</goal></goals>
+            <phase>generate-resources</phase>
+            <configuration><arguments>ci</arguments></configuration>
+          </execution>
+          <!-- Vite writes into target/classes/META-INF/resources/cms/admin/plugins/page, which Maven then packs into the
+               jar. generate-resources is before every test, which matters: AdminPlugins (in aquila-cms) refuses
+               to start a site whose AdminPlugin bean has no built script. -->
+          <execution>
+            <id>npm-build</id>
+            <?m2e ignore?>
+            <goals><goal>npm</goal></goals>
+            <phase>generate-resources</phase>
+            <configuration><arguments>run build</arguments></configuration>
+          </execution>
+          <!-- Lists the npm libraries inside the built script, with their licences, in the jar; fails on a licence we have
+               not agreed to. Vue is not one of them: the script uses the admin app's. -->
+          <execution>
+            <id>third-party-notices</id>
+            <?m2e ignore?>
+            <goals><goal>npm</goal></goals>
+            <phase>generate-resources</phase>
+            <configuration><arguments>run notices</arguments></configuration>
+          </execution>
+          <execution>
+            <id>npm-test</id>
+            <?m2e ignore?>
+            <goals><goal>npm</goal></goals>
+            <phase>test</phase>
+            <configuration>
+              <arguments>run test</arguments>
+              <!-- mvn -DskipTests skips the front end tests too -->
+              <skip>${skipTests}</skip>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Writes META-INF/spring-configuration-metadata.json into the jar, from which IDEs complete aquila.page.* in
+           application.yml. The compiler has to be told by name to run such a processor: since Java 23 it no longer
+           looks for them among the dependencies. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <annotationProcessorPaths>
+            <path>
+              <groupId>org.springframework.boot</groupId>
+              <artifactId>spring-boot-configuration-processor</artifactId>
+              <version>${spring-boot.version}</version>
+            </path>
+          </annotationProcessorPaths>
+        </configuration>
+      </plugin>
+      <!-- Failsafe runs *IT classes (integration tests that start Spring) during "mvn verify"; surefire runs unit tests. -->
+      <plugin>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

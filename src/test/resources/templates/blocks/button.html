@@ -1,0 +1,3 @@
+<a th:if="${block.target}" th:href="@{${pageUrls.of(block.target)}}" th:text="${block.label}">Go</a>
+<p th:unless="${block.target}">no target</p>
+<p th:text="'on ' + ${page.title}">on a page</p>

@@ -1,0 +1,21 @@
+# Shared by every test site of this module. PageApps gives each site it starts its own database instead of this one.
+spring:
+  datasource:
+    url: jdbc:h2:mem:pages;DB_CLOSE_DELAY=-1
+  jpa:
+    hibernate:
+      # Hibernate creates nothing and only checks that the tables match the entities, so every table seen in a test was
+      # made by a migration.
+      ddl-auto: validate
+    # As in the CMS's tests: a lazy relation read outside a transaction fails instead of working by accident.
+    open-in-view: false
+  # The test sites have no tables of their own. One that does switches its Flyway on itself.
+  flyway:
+    enabled: false
+aquila:
+  cms:
+    admin:
+      # bcrypt hash of "secret"
+      password-hash: "{bcrypt}$2a$10$N4OfTSUU.uJ07WHd1e.gHeRnIcj8vtdVVyXOt73eS8UEe8JER5uFa"
+    media:
+      storage-path: target/test-media
