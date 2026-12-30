@@ -47,12 +47,13 @@ step is to make one:
 
 ## Building this module
 
-The module is built against the Aquila platform, which lives in the `aquila-cms` repository. Maven takes the platform
-from your local repository (`~/.m2`), so build and install the platform first.
+The module is built against the release of the Aquila platform that `pom.xml` names, which Maven downloads. The
+platform lives in the `aquila-cms` repository.
 
-- **Everything in one go:** `./build-with-platform.sh`. It installs the platform from `../aquila-cms` (or the folder in
-  `AQUILA_CMS_DIR`) and then builds and installs this module. Use it after any change to the platform.
-- **Only this module**, when the platform is already installed: `mvn -q clean install`.
+- **Build the module:** `mvn -q clean install`.
+- **Against a platform checked out next to this repository**, for a change that is not released yet:
+  `./build-with-platform.sh`. It installs the platform from `../aquila-cms` (or the folder in `AQUILA_CMS_DIR`) and
+  then builds and installs this module. The module uses what was installed only when `pom.xml` names that version.
 - **Which platform version** it builds against is `aquila.version` in `pom.xml`; the parent's version there has to be
   the same number.
 - **The editors for the admin** are in `admin/` (Vue, built by Vite into the jar). `admin/plugin-api.d.ts` is a copy

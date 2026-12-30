@@ -31,11 +31,17 @@ jobs:
           path: aquila-page
           persist-credentials: false
 
+      - name: Find the version of the platform
+        id: platform
+        run: |
+          ref=$(.github/scripts/platform-ref.sh)
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+
       - name: Check out the platform
         uses: actions/checkout@v7.0.1
         with:
           repository: Aquila-Dev-HQ/aquila-cms
-          ref: main
+          ref: ${{ steps.platform.outputs.ref }}
           path: aquila-cms
           persist-credentials: false
 
