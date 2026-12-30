@@ -44,10 +44,12 @@ public class BlockTabs implements SmartInitializingSingleton {
     // By the block's stored name, then by tab name. Filled once at startup and only read afterwards.
     private final Map<String, Map<String, List<String>>> tabs = new LinkedHashMap<>();
 
-    public BlockTabs(CmsTypeRegistry types, CmsRecordRegistry records, MessageSource messages) {
+    // The last parameter's name matters: a site may have several message sources, for its mails for example, and Spring
+    // then takes the bean called like the parameter. "messageSource" is the one that reads the site's messages file.
+    public BlockTabs(CmsTypeRegistry types, CmsRecordRegistry records, MessageSource messageSource) {
         this.types = types;
         this.records = records;
-        this.messages = messages;
+        this.messages = messageSource;
     }
 
     @Override

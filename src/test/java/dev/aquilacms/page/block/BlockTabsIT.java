@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.pageapp.broken.blanktab.BlankTabApp;
 import com.example.pageapp.broken.blanktab.BlankTabBlock;
+import com.example.pageapp.mailing.MailingApp;
 import com.example.pageapp.tabs.TabsApp;
 import dev.aquilacms.core.AquilaStartupException;
 import dev.aquilacms.page.AdminSession;
@@ -111,5 +112,25 @@ class BlockTabsIT {
                 .isInstanceOf(AquilaStartupException.class)
                 .hasMessageContaining(BlankTabBlock.class.getName())
                 .hasMessageContaining("heading");
+    }
+
+    @Test
+    void aSiteWithASecondMessageSourceStartsAndIsAskedForItsOrdinaryLabels() {
+        try (var site = PageApps.start(MailingApp.class,
+                "spring.messages.basename=com/example/pageapp/mailing/messages")) {
+            assertThat(site.getBean(BlockTabs.class).all().get("sign-up"))
+                    .extracting(Tab::label).containsExactly("Content", "How it is sent");
+        }
+    }
+
+    // The tabs are read while the site starts, so this needs Spring Boot to create the bean that reads them even then.
+    @Test
+    void aSiteThatCreatesItsBeansLazilyHasTheTabsToo() throws Exception {
+        try (var site = PageApps.start(TabsApp.class, "spring.main.lazy-initialization=true")) {
+            HttpResponse<String> response = AdminSession.login(PageApps.baseUrl(site)).get(URL);
+
+            assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+            assertThat(JSON.readTree(response.body()).propertyNames()).contains("styled", "inheriting");
+        }
     }
 }
