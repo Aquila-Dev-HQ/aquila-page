@@ -77,7 +77,7 @@ class BlockViewsTest {
 
     @Test
     void existsLooksUpOnlyViewNames() {
-        for (String name : new String[] {null, "", "../templates/blocks/hero", "blocks//hero", "blocks/übersicht",
+        for (String name : new String[] {null, "", "../templates/blocks/hero", "blocks//hero", "blocks/price$table",
                 "a".repeat(201)}) {
             assertThat(views.exists(name)).as(name).isFalse();
         }
@@ -89,7 +89,7 @@ class BlockViewsTest {
 
     @Test
     void fileOfAnswersForAnyText() {
-        assertThat(views.fileOf("blocks/übersicht")).isEqualTo("classpath:/templates/blocks/übersicht.html");
+        assertThat(views.fileOf("blocks/price$table")).isEqualTo("classpath:/templates/blocks/price$table.html");
     }
 
     @Test

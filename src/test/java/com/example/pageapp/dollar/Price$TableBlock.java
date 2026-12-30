@@ -1,9 +1,9 @@
-package com.example.pageapp.umlaut;
+package com.example.pageapp.dollar;
 
 import dev.aquilacms.cms.content.CmsField;
 import dev.aquilacms.page.block.AquilaPageBlock;
 
-public class ÜbersichtBlock extends AquilaPageBlock {
+public class Price$TableBlock extends AquilaPageBlock {
 
     @CmsField
     private String heading;

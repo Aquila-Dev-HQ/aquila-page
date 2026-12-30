@@ -2,8 +2,8 @@ package dev.aquilacms.page.block;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.pageapp.umlaut.UmlautApp;
-import com.example.pageapp.umlaut.ÜbersichtBlock;
+import com.example.pageapp.dollar.DollarApp;
+import com.example.pageapp.dollar.Price$TableBlock;
 import com.example.pageapp.views.ChoosingBlock;
 import com.example.pageapp.views.ViewsApp;
 import dev.aquilacms.cms.records.CmsRecordRegistry;
@@ -155,16 +155,16 @@ class BlockViewNamesIT {
     }
 
     @Test
-    void aBlockClassWithALetterThatNoViewNameMayHaveIsDrawn() throws Exception {
-        try (var site = PageApps.start(UmlautApp.class)) {
-            String type = site.getBean(CmsRecordRegistry.class).forClass(ÜbersichtBlock.class).name();
-            PageApps.publish(site, PageApps.createPage(site, "overview",
-                    Map.of("title", "Overview", "template", template(site, "pages/two-slots"),
+    void aBlockClassWithACharacterThatNoViewNameMayHaveIsDrawn() throws Exception {
+        try (var site = PageApps.start(DollarApp.class)) {
+            String type = site.getBean(CmsRecordRegistry.class).forClass(Price$TableBlock.class).name();
+            PageApps.publish(site, PageApps.createPage(site, "prices",
+                    Map.of("title", "Prices", "template", template(site, "pages/two-slots"),
                             "blocks", List.of(Map.of("_type", type, "slot", "content", "heading", "Hello")))));
 
-            assertThat(drawn(site, "/overview")).contains("<p class=\"overview\">Hello</p>");
+            assertThat(drawn(site, "/prices")).contains("<p class=\"price-table\">Hello</p>");
             // Other code may only ask for names that a block could give.
-            assertThat(site.getBean(BlockViews.class).exists("blocks/übersicht")).isFalse();
+            assertThat(site.getBean(BlockViews.class).exists("blocks/price$table")).isFalse();
         }
     }
 
