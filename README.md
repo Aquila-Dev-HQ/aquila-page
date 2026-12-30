@@ -24,13 +24,13 @@ and `LatestPostsData`.
 
 ## Adding it to a site
 
-**Release 0.1.0 is on Maven Central**, built for the platform's release 0.1.0. A site adds one dependency:
+**Release 0.2.0 is on Maven Central**, built for the platform's release 0.1.0. A site adds one dependency:
 
 ```xml
 <dependency>
   <groupId>dev.aquila-cms</groupId>
   <artifactId>aquila-page</artifactId>
-  <version>0.1.0</version>
+  <version>0.2.0</version>
 </dependency>
 ```
 
