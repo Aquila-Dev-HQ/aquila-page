@@ -2,8 +2,11 @@ package dev.aquilacms.page.block;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.pageapp.umlaut.UmlautApp;
+import com.example.pageapp.umlaut.ÜbersichtBlock;
 import com.example.pageapp.views.ChoosingBlock;
 import com.example.pageapp.views.ViewsApp;
+import dev.aquilacms.cms.records.CmsRecordRegistry;
 import dev.aquilacms.page.PageApps;
 import java.io.IOException;
 import java.net.URI;
@@ -80,8 +83,8 @@ class BlockViewNamesIT {
         assertThat(drawnWith("fragment", "raw:blocks/x::y")).contains("<p class=\"standard\">Hello</p>");
         assertThat(drawnWith("climbing", "raw:../x")).contains("<p class=\"standard\">Hello</p>");
 
-        String refused = "\", which is not a view name: only letters, digits, - and _ between single slashes. "
-                + "It was drawn with blocks/choosing.";
+        String refused = "\", which is not a view name: at most 200 of the characters a-z, A-Z, 0-9, - and _, "
+                + "with single slashes between the parts. It was drawn with blocks/choosing.";
         assertThat(output.getAll()).contains("asked for the view \"blocks/x::y" + refused,
                 "asked for the view \"../x" + refused);
     }
@@ -148,6 +151,20 @@ class BlockViewNamesIT {
             assertThat(drawn(site, "/dark")).contains("<p class=\"dark\">Hello</p>");
             // Only views under blocks/ are looked for beside the site's own folder, so this one is out of reach.
             assertThat(drawn(site, "/part")).contains("<p class=\"elsewhere\">Hello</p>");
+        }
+    }
+
+    @Test
+    void aBlockClassWithALetterThatNoViewNameMayHaveIsDrawn() throws Exception {
+        try (var site = PageApps.start(UmlautApp.class)) {
+            String type = site.getBean(CmsRecordRegistry.class).forClass(ÜbersichtBlock.class).name();
+            PageApps.publish(site, PageApps.createPage(site, "overview",
+                    Map.of("title", "Overview", "template", template(site, "pages/two-slots"),
+                            "blocks", List.of(Map.of("_type", type, "slot", "content", "heading", "Hello")))));
+
+            assertThat(drawn(site, "/overview")).contains("<p class=\"overview\">Hello</p>");
+            // Other code may only ask for names that a block could give.
+            assertThat(site.getBean(BlockViews.class).exists("blocks/übersicht")).isFalse();
         }
     }
 
