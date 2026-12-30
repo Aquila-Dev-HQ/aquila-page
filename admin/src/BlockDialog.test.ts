@@ -140,6 +140,10 @@ describe('BlockDialog with tabs', () => {
     expect(entryForm().props('sections')[0].keys).toEqual(['heading', 'list', 'variant'])
   })
 
+  it('names the bar for screen readers', () => {
+    expect(openTabbed().w.get('[role="tablist"]').attributes('aria-label')).toBe('Sections of this block')
+  })
+
   it('shows only the fields of the active tab', async () => {
     const { forms, shown, active, go } = openTabbed()
     expect(forms()).toEqual([['heading', 'list'], ['variant']])

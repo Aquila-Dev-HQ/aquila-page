@@ -13,14 +13,14 @@ let mounted: ReturnType<typeof mount> | undefined
 afterEach(() => mounted?.unmount())
 
 /** Draws the bar in a parent that holds the active tab, as the dialog does. */
-function open(marked: string[] = []) {
+function open(marked: string[] = [], label?: string) {
   const active = ref('Content')
   const emitted: string[] = []
   const w = mount(
     () =>
       h(
         FormTabs,
-        { tabs, marked, modelValue: active.value, 'onUpdate:modelValue': (name: string) => emitted.push((active.value = name)) },
+        { tabs, marked, label, modelValue: active.value, 'onUpdate:modelValue': (name: string) => emitted.push((active.value = name)) },
         { default: ({ tab }: { tab: { name: string } }) => h('p', `panel of ${tab.name}`) },
       ),
     { attachTo: document.body },
@@ -67,6 +67,21 @@ describe('FormTabs', () => {
     // Other keys, such as Tab, are left to the browser.
     await buttons()[0].trigger('keydown', { key: 'Tab' })
     expect(emitted).toHaveLength(5)
+  })
+
+  it.each(['altKey', 'ctrlKey', 'metaKey'])('leaves an arrow key with %s to the browser', async (modifier) => {
+    const { emitted, buttons } = open()
+    // Alt and the left arrow, for one, is the browser's Back.
+    const event = new KeyboardEvent('keydown', { key: 'ArrowLeft', [modifier]: true, bubbles: true, cancelable: true })
+    buttons()[0].element.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+    expect(emitted).toEqual([])
+  })
+
+  it('names the bar when it is given a label', () => {
+    expect(open([], 'Parts of the form').w.get('[role="tablist"]').attributes('aria-label')).toBe('Parts of the form')
+    mounted!.unmount()
+    expect(open().w.get('[role="tablist"]').attributes('aria-label')).toBeUndefined()
   })
 
   it('marks the tabs it is told to', () => {

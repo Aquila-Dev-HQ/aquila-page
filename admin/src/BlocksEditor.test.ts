@@ -351,6 +351,15 @@ describe('the tabs of a block', () => {
     expect(tabsApi).toHaveBeenCalledExactlyOnceWith('GET', '/page/block-tabs')
   })
 
+  // An answer without a body reaches the editor as undefined.
+  it.each([null, undefined])('opens the dialog without tabs when the answer is %s', async (answer) => {
+    tabsApi.mockResolvedValue(answer)
+    const { w, lines, dialog, press } = await open(link(1), [hero('a')])
+    await press('edit', lines()[0])
+    expect(dialog().exists()).toBe(true)
+    expect(w.getComponent(BlockDialog).props('tabs')).toBeUndefined()
+  })
+
   it('opens the dialog without tabs when the request fails', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
     tabsApi.mockRejectedValue(new Error('gone'))

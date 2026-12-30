@@ -77,7 +77,9 @@ const tabs = shallowRef<Record<string, FormTab[]>>({})
 // No dialog waits for this: without the answer it shows all fields in one list.
 onMounted(async () => {
   try {
-    tabs.value = await admin.api<Record<string, FormTab[]>>('GET', '/page/block-tabs')
+    // An answer without a body is undefined.
+    const answer = await admin.api<Record<string, FormTab[]> | null | undefined>('GET', '/page/block-tabs')
+    tabs.value = answer ?? {}
   } catch (e) {
     console.error('Could not load the tabs of the blocks', e)
   }

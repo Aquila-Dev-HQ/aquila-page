@@ -7,7 +7,7 @@ import { computed, nextTick, ref, shallowRef, useTemplateRef, type FunctionalCom
 import type { RecordValue, RecordView } from '../plugin-api'
 import { contentOf, missingIn, sortByField, withoutMoved } from './blocks'
 import FormTabs from './FormTabs.vue'
-import { tabsFor, tabsWithErrors, type FormTab } from './tabs'
+import { tabsFor, tabsWithErrors, tabToShow, type FormTab } from './tabs'
 
 const props = defineProps<{
   open: boolean
@@ -43,9 +43,8 @@ const shownErrors = shallowRef(sortByField(content.value, props.errors))
 // Not computed: an answer that arrives while the dialog is open would rearrange the form under the author's hands.
 const bar = tabsFor(content.value.fields, props.tabs)
 const marked = computed(() => tabsWithErrors(bar, shownErrors.value.byField, shownErrors.value.nested))
-/** The name of the tab that was asked for; until then it is the first with an error, or else the first. */
-const chosen = ref<string>()
-const active = computed(() => bar.find((tab) => tab.name === (chosen.value ?? marked.value[0])) ?? bar[0])
+/** The name of the tab that is showing. */
+const active = ref(tabToShow(bar, marked.value))
 /** The fields of a tab's form; without a tab, all of them. */
 const sectionsOf = (tab?: FormTab) => [{ label: null, keys: tab?.keys ?? content.value.fields.map((field) => field.key) }]
 /** Without tabs the form stands by itself. */
@@ -64,7 +63,7 @@ async function save() {
     shownErrors.value = sortByField(content.value, { ...withoutMoved(props.errors, props.record, draft.value), ...missing })
     // To where something is missing: a message of the server elsewhere does not stop the Save.
     const { byField, nested } = sortByField(content.value, missing)
-    chosen.value = tabsWithErrors(bar, byField, nested)[0] ?? chosen.value
+    active.value = tabToShow(bar, tabsWithErrors(bar, byField, nested), active.value)
     await nextTick()
     findShown('[aria-invalid="true"]')?.focus()
     return
@@ -101,7 +100,7 @@ const dialog = {
         <p v-if="!content.fields.length">This block has nothing to fill in.</p>
         <component
           :is="bar.length ? FormTabs : Bare"
-          v-bind="bar.length ? { tabs: bar, marked, modelValue: active.name, 'onUpdate:modelValue': (name: string) => (chosen = name) } : {}"
+          v-bind="bar.length ? { tabs: bar, marked, label: 'Sections of this block', modelValue: active, 'onUpdate:modelValue': (name: string) => (active = name) } : {}"
         >
           <!-- One form for each tab, all on the same draft; without tabs, one with every field.
                The type and path tell the form where it is, so it finds an editor that a module registered for a field

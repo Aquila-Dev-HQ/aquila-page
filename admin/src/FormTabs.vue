@@ -11,6 +11,8 @@ const props = defineProps<{
   marked: string[]
   /** The name of the active tab. */
   modelValue: string
+  /** What the tabs are of, for screen readers. */
+  label?: string
 }>()
 const emit = defineEmits<{ 'update:modelValue': [name: string] }>()
 defineSlots<{ default(props: { tab: FormTab }): unknown }>()
@@ -22,6 +24,8 @@ const panelId = (index: number) => `${id}-panel-${index}`
 const bar = useTemplateRef<HTMLElement>('bar')
 /** The keys of the tabs pattern: the arrows move and wrap, Home and End go to the ends, and the focus follows. */
 function move(event: KeyboardEvent, from: number) {
+  // With one of these held the key is the browser's or the system's: Alt and the left arrow is Back.
+  if (event.altKey || event.ctrlKey || event.metaKey) return
   const count = props.tabs.length
   const to = { ArrowLeft: (from + count - 1) % count, ArrowRight: (from + 1) % count, Home: 0, End: count - 1 }[event.key]
   if (to === undefined) return
@@ -33,7 +37,7 @@ function move(event: KeyboardEvent, from: number) {
 
 <template>
   <div>
-    <div ref="bar" role="tablist" class="bar" data-test="form-tabs">
+    <div ref="bar" role="tablist" :aria-label="label" class="bar" data-test="form-tabs">
       <button
         v-for="(tab, i) in tabs"
         :id="tabId(i)"
