@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// A bar of tabs above the part of a form that belongs to the chosen one. The admin offers modules no tab component.
-// It only says which tab was chosen; what the panel shows is up to the parent.
+// A bar of tabs above the parts of a form, one panel for each. The admin offers modules no tab component. The default
+// slot is drawn once per tab, and every panel stays mounted: an editor drawn anew would lose what it holds beside its
+// value, such as the undo history or which cards are open.
 import { useId, useTemplateRef } from 'vue'
 import type { FormTab } from './tabs'
 
@@ -12,10 +13,11 @@ const props = defineProps<{
   modelValue: string
 }>()
 const emit = defineEmits<{ 'update:modelValue': [name: string] }>()
+defineSlots<{ default(props: { tab: FormTab }): unknown }>()
 
 const id = useId()
 const tabId = (index: number) => `${id}-tab-${index}`
-const activeIndex = () => props.tabs.findIndex((tab) => tab.name === props.modelValue)
+const panelId = (index: number) => `${id}-panel-${index}`
 
 const bar = useTemplateRef<HTMLElement>('bar')
 /** The keys of the tabs pattern: the arrows move and wrap, Home and End go to the ends, and the focus follows. */
@@ -41,7 +43,7 @@ function move(event: KeyboardEvent, from: number) {
         class="tab"
         data-test="form-tab"
         :aria-selected="tab.name === modelValue"
-        :aria-controls="`${id}-panel`"
+        :aria-controls="panelId(i)"
         :tabindex="tab.name === modelValue ? 0 : -1"
         @click="emit('update:modelValue', tab.name)"
         @keydown="move($event, i)"
@@ -53,8 +55,9 @@ function move(event: KeyboardEvent, from: number) {
         </span>
       </button>
     </div>
-    <div :id="`${id}-panel`" role="tabpanel" :aria-labelledby="tabId(activeIndex())">
-      <slot />
+    <!-- `hidden` keeps the others out of the tab order and the accessibility tree. -->
+    <div v-for="(tab, i) in tabs" :id="panelId(i)" :key="tab.name" role="tabpanel" :aria-labelledby="tabId(i)" :hidden="tab.name !== modelValue">
+      <slot :tab="tab" />
     </div>
   </div>
 </template>

@@ -21,24 +21,27 @@ function open(marked: string[] = []) {
       h(
         FormTabs,
         { tabs, marked, modelValue: active.value, 'onUpdate:modelValue': (name: string) => emitted.push((active.value = name)) },
-        { default: () => h('p', `panel of ${active.value}`) },
+        { default: ({ tab }: { tab: { name: string } }) => h('p', `panel of ${tab.name}`) },
       ),
     { attachTo: document.body },
   )
   mounted = w
   const buttons = () => w.findAll('[data-test="form-tab"]')
-  return { w, emitted, buttons }
+  const panels = () => w.findAll('[role="tabpanel"]')
+  /** The text of the panels that are not hidden. */
+  const showing = () => panels().filter((p) => p.attributes('hidden') === undefined).map((p) => p.text())
+  return { w, emitted, buttons, panels, showing }
 }
 
 describe('FormTabs', () => {
   it('shows the labels and selects the active tab', () => {
-    const { w, buttons } = open()
+    const { w, buttons, showing } = open()
     expect(w.get('[data-test="form-tabs"]').attributes('role')).toBe('tablist')
     expect(buttons().map((b) => b.text())).toEqual(['The content', 'The style', 'The rest'])
     expect(buttons().map((b) => [b.attributes('role'), b.attributes('type')])).toEqual(Array(3).fill(['tab', 'button']))
     expect(buttons().map((b) => b.attributes('aria-selected'))).toEqual(['true', 'false', 'false'])
     expect(buttons().map((b) => b.attributes('tabindex'))).toEqual(['0', '-1', '-1'])
-    expect(w.get('[role="tabpanel"]').text()).toBe('panel of Content')
+    expect(showing()).toEqual(['panel of Content'])
   })
 
   it('emits the name of a clicked tab', async () => {
@@ -73,12 +76,19 @@ describe('FormTabs', () => {
     expect(buttons()[1].find('[data-test="form-tab-error"] [aria-hidden="true"]').exists()).toBe(true)
   })
 
-  it('ties the panel to its tab', async () => {
-    const { w, buttons } = open()
-    const panel = () => w.get('[role="tabpanel"]')
-    expect(buttons().map((b) => b.attributes('aria-controls'))).toEqual(Array(3).fill(panel().attributes('id')))
-    expect(panel().attributes('aria-labelledby')).toBe(buttons()[0].attributes('id'))
-    await buttons()[2].trigger('click')
-    expect(panel().attributes('aria-labelledby')).toBe(buttons()[2].attributes('id'))
+  it('ties the panel to its tab', () => {
+    const { buttons, panels } = open()
+    expect(buttons().map((b) => b.attributes('aria-controls'))).toEqual(panels().map((p) => p.attributes('id')))
+    expect(panels().map((p) => p.attributes('aria-labelledby'))).toEqual(buttons().map((b) => b.attributes('id')))
+    expect(new Set(panels().map((p) => p.attributes('id'))).size).toBe(3)
+  })
+
+  it('keeps every panel mounted and hides the inactive ones', async () => {
+    const { buttons, panels, showing } = open()
+    expect(panels().map((p) => p.text())).toEqual(['panel of Content', 'panel of Style', 'panel of Extra'])
+    expect(panels().map((p) => p.attributes('hidden') !== undefined)).toEqual([false, true, true])
+    await buttons()[1].trigger('click')
+    expect(showing()).toEqual(['panel of Style'])
+    expect(panels()).toHaveLength(3)
   })
 })

@@ -45,7 +45,7 @@ export const EntryForm = defineComponent({
   emits: ['update:modelValue'],
   setup: (props, { emit }) => () =>
     h('div', props.sections[0].keys.map((key: string) =>
-      h('label', { 'data-key': key }, [
+      h('label', { key, 'data-key': key }, [
         h('input', { value: props.modelValue[key], 'aria-invalid': props.errors?.[key] ? 'true' : undefined, onInput: (e: Event) => emit('update:modelValue', { ...props.modelValue, [key]: (e.target as HTMLInputElement).value }) }),
         props.errors?.[key],
         JSON.stringify(props.nested?.[key]),
