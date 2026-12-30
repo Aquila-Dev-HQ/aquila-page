@@ -1,7 +1,8 @@
 import { flushPromises, mount, type DOMWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, reactive } from 'vue'
 import type { FieldView, RecordValue, RecordView } from '../plugin-api'
+import BlockDialog from './BlockDialog.vue'
 import BlocksEditor from './BlocksEditor.vue'
 import { EntryForm, UAlert, UButton, UDropdownMenu, UIcon, UModal } from './testStubs'
 
@@ -25,10 +26,15 @@ const TEMPLATES: Record<number, object> = {
 const link = (id: number) => ({ id, title: `Template ${id}`, slug: null })
 
 const api = vi.fn()
+/** The tabs are asked for apart from the templates, so that `api` counts only the latter. */
+const tabsApi = vi.fn()
 const emptyRecord = vi.fn((type: RecordView): RecordValue => ({ _type: type.name, _id: 'new', ...Object.fromEntries(type.fields.map((x) => [x.key, ''])) }))
 const recordSummary = (value: Record<string, unknown>, type: RecordView) => String(type.fields.map((x) => value[x.key]).find(Boolean) ?? '')
 
 let mounted: ReturnType<typeof mount> | undefined
+beforeEach(() => {
+  tabsApi.mockImplementation(async () => ({}))
+})
 afterEach(() => {
   mounted?.unmount()
   vi.clearAllMocks()
@@ -37,7 +43,8 @@ afterEach(() => {
 /** Draws the editor in a parent that holds the values, as the page's form does. */
 async function open(template: unknown, blocks: unknown, errors?: Record<string, string>, answer = async (_: string, path: string): Promise<unknown> => TEMPLATES[Number(path.split('/').pop())]) {
   api.mockImplementation(answer)
-  window.AquilaAdmin = { version: 2, api, components: { EntryForm }, records: { emptyRecord, recordSummary } } as unknown as typeof window.AquilaAdmin
+  const route = (method: string, path: string) => (path === '/page/block-tabs' ? tabsApi : api)(method, path)
+  window.AquilaAdmin = { version: 2, api: route, components: { EntryForm }, records: { emptyRecord, recordSummary } } as unknown as typeof window.AquilaAdmin
   const state = reactive({ form: { template } as Record<string, unknown>, blocks, errors }) as {
     form: Record<string, unknown>; blocks: RecordValue[]; errors?: Record<string, string>
   }
@@ -320,5 +327,38 @@ describe('messages of the server', () => {
     const { w, lines } = await open(link(1), [hero('a')], { '[0]': 'is odd', '[0].slot': 'is wrong', '[7].heading': 'lost' })
     expect(lines()[0].findAll('[data-test="own-errors"] li').map((e) => e.text())).toEqual(['is odd', 'slot: is wrong'])
     expect(w.get('[data-test="other-errors"]').text()).toBe('[7].heading: lost')
+  })
+})
+
+describe('the tabs of a block', () => {
+  const tabs = { hero: [{ name: 'Content', label: 'Content', keys: ['heading'] }] }
+
+  it('asks for the tabs once and hands the dialog those of its block', async () => {
+    tabsApi.mockImplementation(async () => tabs)
+    const { w, groups, lines, press } = await open(link(1), [hero('a')])
+    const given = () => w.getComponent(BlockDialog).props('tabs')
+
+    await press('edit', lines()[0])
+    expect(given()).toEqual(tabs.hero)
+    await press('cancel-block')
+    await press('choice', groups()[0])
+    expect(given()).toEqual(tabs.hero)
+    await press('cancel-block')
+    // A block with one tab is not in the answer.
+    await groups()[0].findAll('[data-test="choice"]')[1].trigger('click')
+    expect(given()).toBeUndefined()
+
+    expect(tabsApi).toHaveBeenCalledExactlyOnceWith('GET', '/page/block-tabs')
+  })
+
+  it('opens the dialog without tabs when the request fails', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    tabsApi.mockRejectedValue(new Error('gone'))
+    const { w, lines, dialog, press } = await open(link(1), [hero('a')])
+    await press('edit', lines()[0])
+    expect(dialog().exists()).toBe(true)
+    expect(w.getComponent(BlockDialog).props('tabs')).toBeUndefined()
+    expect(logged).toHaveBeenCalledOnce()
+    logged.mockRestore()
   })
 })

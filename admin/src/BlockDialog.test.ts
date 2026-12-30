@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { FieldView, RecordValue, RecordView } from '../plugin-api'
 import BlockDialog from './BlockDialog.vue'
+import type { FormTab } from './tabs'
 import { EntryForm, UButton, UModal } from './testStubs'
 
 const f = (key: string, required = false) => ({ key, label: key, type: 'text', required, options: null }) as unknown as FieldView
@@ -13,10 +14,10 @@ const hero = (heading: string): RecordValue => Object.freeze({ _type: 'hero', _i
 let mounted: ReturnType<typeof mount> | undefined
 afterEach(() => mounted?.unmount())
 
-function open(record: RecordValue, errors: Record<string, string> = {}, of = type) {
+function open(record: RecordValue, errors: Record<string, string> = {}, of = type, tabs?: FormTab[]) {
   window.AquilaAdmin = { version: 2, components: { EntryForm } } as unknown as typeof window.AquilaAdmin
   const w = mount(BlockDialog, {
-    props: { open: true, title: 'Edit Hero', type: of, record, errors, records, form, place: document.body },
+    props: { open: true, title: 'Edit Hero', type: of, record, errors, records, form, place: document.body, tabs },
     global: { components: { UButton, UModal } },
     attachTo: document.body,
   })
@@ -101,5 +102,110 @@ describe('BlockDialog', () => {
   it('says so when the block has nothing to fill in', () => {
     const { w } = open(hero(''), {}, { ...type, fields: [f('slot'), f('source')] })
     expect(w.text()).toContain('nothing to fill in')
+  })
+})
+
+describe('BlockDialog with tabs', () => {
+  const tabbed: RecordView = { name: 'card', label: 'Card', fields: [f('slot'), f('source'), f('heading'), f('list'), f('variant', true)] }
+  const tabs: FormTab[] = [
+    { name: 'Content', label: 'Content', keys: ['heading', 'list'] },
+    { name: 'Style', label: 'Style', keys: ['variant'] },
+  ]
+  const card = (variant = 'dark'): RecordValue => Object.freeze({ _type: 'card', _id: 'c', slot: 'content', source: 'r', heading: 'Hi', list: '', variant })
+
+  function openTabbed(record = card(), errors: Record<string, string> = {}) {
+    const dialog = open(record, errors, tabbed, tabs)
+    const buttons = () => dialog.w.findAll('[data-test="form-tab"]')
+    return {
+      ...dialog,
+      shown: () => dialog.entryForm().props('sections')[0].keys,
+      active: () => buttons().filter((b) => b.attributes('aria-selected') === 'true').map((b) => b.text()),
+      marked: () => buttons().filter((b) => b.find('[data-test="form-tab-error"]').exists()).map((b) => b.text().replace(' has errors', '')),
+      go: (name: string) => buttons().find((b) => b.text().startsWith(name))!.trigger('click'),
+    }
+  }
+
+  it('draws no bar without tabs', () => {
+    const { w, entryForm } = open(card(), {}, tabbed, [tabs[0]])
+    expect(w.find('[data-test="form-tabs"]').exists()).toBe(false)
+    expect(entryForm().props('sections')[0].keys).toEqual(['heading', 'list', 'variant'])
+  })
+
+  it('withoutTabsFromTheServerEveryFieldIsShown', () => {
+    const { w, entryForm } = open(card(), {}, tabbed, undefined)
+    expect(w.find('[data-test="form-tabs"]').exists()).toBe(false)
+    expect(entryForm().props('sections')[0].keys).toEqual(['heading', 'list', 'variant'])
+  })
+
+  it('shows only the fields of the active tab', async () => {
+    const { shown, active, go } = openTabbed()
+    expect(active()).toEqual(['Content'])
+    expect(shown()).toEqual(['heading', 'list'])
+    await go('Style')
+    expect(active()).toEqual(['Style'])
+    expect(shown()).toEqual(['variant'])
+  })
+
+  it('keeps what was typed on another tab', async () => {
+    const { w, field, go, press } = openTabbed()
+    await field('heading').get('input').setValue('Hello')
+    await go('Style')
+    await field('variant').get('input').setValue('light')
+    await go('Content')
+    expect((field('heading').get('input').element as HTMLInputElement).value).toBe('Hello')
+    await press('save-block')
+    expect(w.emitted('save')).toEqual([[{ ...card('light'), heading: 'Hello' }]])
+  })
+
+  it('opensOnTheFirstTabWithAnError', () => {
+    const { field, active } = openTabbed(card(), { variant: 'x' })
+    expect(active()).toEqual(['Style has errors'])
+    expect(document.activeElement).toBe(field('variant').get('input').element)
+  })
+
+  it('marksEveryTabThatHoldsAnError', () => {
+    const { marked, active } = openTabbed(card(), { variant: 'x', 'list[0].title': 'y' })
+    expect(marked()).toEqual(['Content', 'Style'])
+    expect(active()).toEqual(['Content has errors'])
+  })
+
+  it('goes to the tab of a missing required field on Save', async () => {
+    const { w, field, active, marked, press } = openTabbed(card(''), { heading: 'too long' })
+    await press('save-block')
+    expect(w.emitted('save')).toBeUndefined()
+    expect(w.emitted('update:open')).toBeUndefined()
+    // Not the tab of the server's message, which does not stop the Save.
+    expect(active()).toEqual(['Style has errors'])
+    expect(marked()).toEqual(['Content', 'Style'])
+    const invalid = field('variant').get('[aria-invalid="true"]')
+    expect(document.activeElement).toBe(invalid.element)
+  })
+
+  it('drops the messages inside a field that has changed when the tab is left', async () => {
+    const { field, go, marked } = openTabbed(card(), { 'list[0].title': 'worse' })
+    await field('heading').get('input').setValue('Hello')
+    await go('Style')
+    await go('Content')
+    expect(field('list').text()).toContain('worse')
+
+    // The admin's list is drawn anew with its tab, and would put the message on the wrong record.
+    await field('list').get('input').setValue('reordered')
+    await go('Style')
+    await go('Content')
+    expect(field('list').text()).not.toContain('worse')
+    expect(marked()).toEqual([])
+  })
+
+  it('keeps messages about the block itself above the bar', () => {
+    const { w, marked } = openTabbed(card(), { '': 'is odd' })
+    const about = w.get('[data-test="block-errors"]')
+    expect(about.text()).toBe('is odd')
+    expect(about.element.compareDocumentPosition(w.get('[data-test="form-tabs"]').element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(marked()).toEqual([])
+  })
+
+  it('focuses the first input when it opens without errors, as before', () => {
+    const { field } = openTabbed()
+    expect(document.activeElement).toBe(field('heading').get('input').element)
   })
 })

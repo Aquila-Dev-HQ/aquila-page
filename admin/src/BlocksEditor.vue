@@ -7,7 +7,7 @@
 // there, but not opened.
 //
 // The U... components are the admin app's, found by name at runtime, so nothing imports them.
-import { computed, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import type { FieldEditorProps, RecordValue, RecordView } from '../plugin-api'
 import BlockDialog from './BlockDialog.vue'
 import {
@@ -24,6 +24,7 @@ import {
   type TemplateData,
 } from './blocks'
 import { keyOf, moveByButton, startDrag } from './records'
+import type { FormTab } from './tabs'
 
 const props = defineProps<FieldEditorProps<RecordValue[] | null>>()
 const emit = defineEmits<{ 'update:modelValue': [value: RecordValue[]] }>()
@@ -69,6 +70,18 @@ watch(
   },
   { immediate: true },
 )
+
+// ---- the tabs of the dialogs
+/** By the name of the block's class; a class with one tab is not in it. */
+const tabs = shallowRef<Record<string, FormTab[]>>({})
+// No dialog waits for this: without the answer it shows all fields in one list.
+onMounted(async () => {
+  try {
+    tabs.value = await admin.api<Record<string, FormTab[]>>('GET', '/page/block-tabs')
+  } catch (e) {
+    console.error('Could not load the tabs of the blocks', e)
+  }
+})
 
 // ---- the groups
 /** A slot, or without a key the blocks that are in none of the template's slots. */
@@ -328,6 +341,7 @@ function drop(event: DragEvent, slotKey: string | null, to: number) {
       :records="records"
       :form="form"
       :place="dialogPlace"
+      :tabs="tabs[editing.type.name]"
       @save="editing.save"
       @closed="closed"
     />

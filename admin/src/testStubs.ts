@@ -38,7 +38,7 @@ export const UModal = defineComponent({
   },
 })
 
-/** One text input per field that is to be shown, with its messages. */
+/** One text input per field that is to be shown, with its messages. A field with a message is marked invalid, as the admin does. */
 export const EntryForm = defineComponent({
   inheritAttrs: false,
   props: ['fields', 'sections', 'modelValue', 'errors', 'nested', 'records', 'form', 'record', 'typeApiId', 'path'],
@@ -46,7 +46,7 @@ export const EntryForm = defineComponent({
   setup: (props, { emit }) => () =>
     h('div', props.sections[0].keys.map((key: string) =>
       h('label', { 'data-key': key }, [
-        h('input', { value: props.modelValue[key], onInput: (e: Event) => emit('update:modelValue', { ...props.modelValue, [key]: (e.target as HTMLInputElement).value }) }),
+        h('input', { value: props.modelValue[key], 'aria-invalid': props.errors?.[key] ? 'true' : undefined, onInput: (e: Event) => emit('update:modelValue', { ...props.modelValue, [key]: (e.target as HTMLInputElement).value }) }),
         props.errors?.[key],
         JSON.stringify(props.nested?.[key]),
       ]),
