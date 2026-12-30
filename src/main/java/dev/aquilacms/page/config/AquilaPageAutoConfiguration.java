@@ -4,6 +4,8 @@ import dev.aquilacms.cms.admin.AdminPlugin;
 import dev.aquilacms.cms.config.AquilaCmsAutoConfiguration;
 import dev.aquilacms.cms.content.CmsRecordClasses;
 import dev.aquilacms.core.migrate.ModuleMigrations;
+import dev.aquilacms.page.block.BlockTabs;
+import dev.aquilacms.page.block.BlockTabsAdminController;
 import dev.aquilacms.page.block.BlockViews;
 import dev.aquilacms.page.block.RichTextBlock;
 import dev.aquilacms.page.template.BlockTypeOptions;
@@ -54,7 +56,8 @@ import org.springframework.context.annotation.Import;
 // packages for @Component, never a module's.
 @Import({PageUrls.class, PageRenderer.class, PageBlocks.class, PageWebConfiguration.class, HomePageKeeper.class,
         BlockViews.class, BlockTypeOptions.class, PageControllers.class, PageControllerOptions.class,
-        TemplateFiles.class, TemplateFileOptions.class, TemplateFilesAdminController.class})
+        TemplateFiles.class, TemplateFileOptions.class, TemplateFilesAdminController.class, BlockTabs.class,
+        BlockTabsAdminController.class})
 public class AquilaPageAutoConfiguration {
 
     // Says "this module ships migrations, in db/aquila-page/<vendor>"; aquila-core runs them before Hibernate starts.
