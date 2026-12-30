@@ -32,7 +32,12 @@ public class BlockViews implements SmartInitializingSingleton {
 
     // Parts of letters, digits, - and _ with single slashes between them. So a name can't climb out of the views folder
     // ("..") and can't be read by Thymeleaf as anything but a file's name, such as a fragment or an expression.
-    private static final Pattern VIEW_NAME = Pattern.compile("[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*");
+    // The doubled + never goes back to try another way of matching. Without it Java keeps a place to go back to for
+    // every slash, and a long name runs out of stack.
+    private static final Pattern VIEW_NAME = Pattern.compile("[A-Za-z0-9_-]++(?:/[A-Za-z0-9_-]++)*+");
+
+    // Far more than a file's name needs. A stored text can be of any length, so it is measured before it is matched.
+    private static final int MAX_NAME_LENGTH = 200;
 
     private static final Logger log = LoggerFactory.getLogger(BlockViews.class);
 
@@ -84,19 +89,24 @@ public class BlockViews implements SmartInitializingSingleton {
         if (valid && exists(named)) {
             return named;
         }
-        if (warned.add(new Refusal(block.getClass(), named))) {
+        // Cut short, so that neither the log nor the memory of what was warned of can be filled by one name.
+        String shown = named.length() <= MAX_NAME_LENGTH ? named : named.substring(0, MAX_NAME_LENGTH) + "...";
+        if (warned.add(new Refusal(block.getClass(), shown))) {
             String why = valid ? "does not exist; create " + fileOf(named)
                     : "is not a view name: only letters, digits, - and _ between single slashes";
             // A refused name can hold anything, and a line break in it would look like another line of the log.
             log.warn("Page block {} asked for the view \"{}\", which {}. It was drawn with {}.",
-                    block.getClass().getName(), named.replaceAll("\\p{Cntrl}", "?"), why, ofClass);
+                    block.getClass().getName(), shown.replaceAll("\\p{Cntrl}", "?"), why, ofClass);
         }
         return ofClass;
     }
 
-    /** Whether a name has the shape of a view name, whether or not there is such a view. */
+    /**
+     * Whether a name has the shape of a view name, whether or not there is such a view: at most 200 characters, of
+     * letters, digits, {@code -} and {@code _}, with single slashes between the parts.
+     */
     public static boolean isViewName(String name) {
-        return VIEW_NAME.matcher(name).matches();
+        return name.length() <= MAX_NAME_LENGTH && VIEW_NAME.matcher(name).matches();
     }
 
     /** The path of the file to create for a view: {@code classpath:/templates/blocks/hero.html}. */

@@ -87,6 +87,17 @@ class BlockViewNamesIT {
     }
 
     @Test
+    void aVeryLongStoredNameIsDrawnWithTheClassView(CapturedOutput output) throws Exception {
+        assertThat(drawnWith("endless", "raw:" + "a/".repeat(5_000) + "a"))
+                .contains("<p class=\"standard\">Hello</p>");
+
+        // Only the start of the name is logged.
+        assertThat(warnings(output, "a/a/a/")).singleElement().asString()
+                .contains("a/a/...\", which is not a view name")
+                .hasSizeLessThan(600);
+    }
+
+    @Test
     void warnsOncePerBlockClassAndView(CapturedOutput output) throws Exception {
         // A site of its own, which has warned of nothing yet, whichever test ran first.
         try (var site = PageApps.start(ViewsApp.class)) {

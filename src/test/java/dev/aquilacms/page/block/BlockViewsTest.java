@@ -41,4 +41,16 @@ class BlockViewsTest {
             assertThat(BlockViews.isViewName(name)).as(name).isFalse();
         }
     }
+
+    @Test
+    void refusesANameThatIsTooLong() {
+        assertThat(BlockViews.isViewName("a".repeat(200))).isTrue();
+        assertThat(BlockViews.isViewName("a".repeat(201))).isFalse();
+    }
+
+    // A pattern tried on a name like this can run out of stack, so the length has to be looked at first.
+    @Test
+    void aVeryLongNameWithManySlashesIsRefusedWithoutAnError() {
+        assertThat(BlockViews.isViewName("a/".repeat(50_000) + "a")).isFalse();
+    }
 }

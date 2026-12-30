@@ -38,8 +38,9 @@ public abstract class AquilaPageBlock extends RecordModel {
      * drawn, after {@link #prepare}, so it can use what that loaded. Null, which is what it returns unless overridden,
      * means the view named after the class.
      *
-     * <p>The name may hold letters, digits, {@code -}, {@code _} and {@code /}. A name of any other shape, or of a view
-     * that does not exist, is not used: the block is drawn with the view named after the class, and the log says so.
+     * <p>The name may hold letters, digits, {@code -}, {@code _} and {@code /}, and be at most 200 characters long. A
+     * name of any other shape, or of a view that does not exist, is not used: the block is drawn with the view named
+     * after the class, and the log says so.
      * Never return a stored value without checking it against what you offer, because whoever edits the page could
      * otherwise choose any view of the site.
      */
