@@ -34,15 +34,17 @@ public class PageBlocks {
     private final CmsLabels labels;
     private final AquilaCmsProperties cms;
     private final BeanFactory beans;
+    private final BlockViews views;
 
     public PageBlocks(CmsTypeRegistry types, CmsRecordRegistry records, FieldConverters converters, CmsLabels labels,
-            AquilaCmsProperties cms, BeanFactory beans) {
+            AquilaCmsProperties cms, BeanFactory beans, BlockViews views) {
         this.types = types;
         this.records = records;
         this.converters = converters;
         this.labels = labels;
         this.cms = cms;
         this.beans = beans;
+        this.views = views;
     }
 
     /**
@@ -68,7 +70,7 @@ public class PageBlocks {
         String name = "the block \"" + type + "\" (" + block.getRecordId() + ")";
         try {
             Map<String, Object> variables = BlockPreparation.prepare(block, page, beans);
-            return new Drawable(slot.getKey(), BlockViews.viewOf(block.getClass()), cssClass(type, block, slot),
+            return new Drawable(slot.getKey(), views.viewFor(block), cssClass(type, block, slot),
                     publicValues(block, page), variables, name);
         } catch (RuntimeException e) {
             log.error("{}: {} could not be prepared", PageRenderer.describe(page), name, e);

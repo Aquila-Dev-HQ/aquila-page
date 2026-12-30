@@ -25,4 +25,20 @@ class BlockViewsTest {
 
         assertThat(BlockViews.viewOf(PriceTableBlock.class)).isEqualTo("blocks/price-table");
     }
+
+    @Test
+    void acceptsNamesInTheShape() {
+        for (String name : new String[] {"blocks/hero", "blocks/hero--dark", "a/b_c/d-1"}) {
+            assertThat(BlockViews.isViewName(name)).as(name).isTrue();
+        }
+    }
+
+    // Null is not asked: it means the view named after the class.
+    @Test
+    void refusesNamesOutsideTheShape() {
+        for (String name : new String[] {"", "/blocks/x", "blocks/x/", "blocks//x", "../x", "blocks/../x",
+                "blocks/x.html", "blocks/x y", "blocks/x::y", "~{x}", "${7*7}", "blocks/é"}) {
+            assertThat(BlockViews.isViewName(name)).as(name).isFalse();
+        }
+    }
 }

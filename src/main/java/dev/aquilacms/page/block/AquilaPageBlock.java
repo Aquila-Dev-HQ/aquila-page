@@ -6,8 +6,8 @@ import dev.aquilacms.cms.content.RecordModel;
 
 /**
  * One piece of a page, such as a banner or a gallery. A block is a class extending this one, with a {@code @CmsField}
- * per input, and a view file named after it: {@code HeroBlock} is drawn by {@code templates/blocks/hero.html}. A site's
- * own blocks need no registration.
+ * per input, and a view file named after it: {@code HeroBlock} is drawn by {@code templates/blocks/hero.html}, unless
+ * {@link #viewName} names another. A site's own blocks need no registration.
  *
  * <p>It is data, not a Spring bean and not an entity: it has no table, and is stored as JSON inside its page. So
  * nothing can be injected into it; see {@link BlockContext#bean}.
@@ -32,6 +32,20 @@ public abstract class AquilaPageBlock extends RecordModel {
      * the view after it, so read here whatever lazy relations the view needs. Does nothing unless overridden.
      */
     protected void prepare(BlockContext context) {}
+
+    /**
+     * Which view draws this block, such as {@code blocks/hero--dark}. It is asked for each placed block when a page is
+     * drawn, after {@link #prepare}, so it can use what that loaded. Null, which is what it returns unless overridden,
+     * means the view named after the class.
+     *
+     * <p>The name may hold letters, digits, {@code -}, {@code _} and {@code /}. A name of any other shape, or of a view
+     * that does not exist, is not used: the block is drawn with the view named after the class, and the log says so.
+     * Never return a stored value without checking it against what you offer, because whoever edits the page could
+     * otherwise choose any view of the site.
+     */
+    protected String viewName() {
+        return null;
+    }
 
     public String getSlot() { return slot; }
     public void setSlot(String slot) { this.slot = slot; }
