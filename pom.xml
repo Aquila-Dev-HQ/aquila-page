@@ -16,7 +16,7 @@
 
   <artifactId>aquila-page</artifactId>
   <!-- This module's own version; it need not match the platform's. -->
-  <version>0.2.0</version>
+  <version>0.3.0-SNAPSHOT</version>
   <packaging>jar</packaging>
   <name>Aquila pages</name>
   <description>Pages for a site built on Aquila CMS: their addresses, templates made of blocks and slots, and the admin screens for them.</description>
